@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { rodarTarefaDiaria } from "@/lib/alertas";
 import { cronAutorizado } from "@/lib/cron";
 
-export const maxDuration = 300;
+export const maxDuration = 60; // limite seguro em qualquer plano da Vercel
 export const dynamic = "force-dynamic";
 
 /** Req. 33: rodar 1x por dia (ex.: 07:00). */

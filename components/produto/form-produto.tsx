@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Botao } from "@/components/ui/botao";
 import { Campo, Entrada, MensagemErro, Selecao } from "@/components/ui/campos";
 import { CATEGORIAS } from "@/lib/produtos";
+import { reduzirImagem } from "@/lib/reduzir-imagem";
 
 export interface ValoresProduto {
   id?: string;
@@ -55,6 +56,8 @@ export function FormProduto({
     const f = new FormData(e.currentTarget);
     const promo = String(f.get("promo_fim") ?? "");
     f.set("promo_fim", promo ? new Date(promo).toISOString() : ""); // envia com fuso correto
+    const foto = f.get("foto");
+    if (foto instanceof File && foto.size > 0) f.set("foto", await reduzirImagem(foto, 1600));
     Object.entries(extras ?? {}).forEach(([k, v]) => f.set(k, v));
     if (valores.id) f.set("id", valores.id);
     const r = await acao(f);

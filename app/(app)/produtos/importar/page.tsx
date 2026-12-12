@@ -8,6 +8,7 @@ import { Botao } from "@/components/ui/botao";
 import { Campo, Entrada, MensagemErro } from "@/components/ui/campos";
 import { FormProduto, type ValoresProduto } from "@/components/produto/form-produto";
 import { confirmarImportacao } from "@/app/actions/produtos";
+import { reduzirImagem } from "@/lib/reduzir-imagem";
 
 interface Extraido {
   nome: string | null;
@@ -42,7 +43,7 @@ export default function ImportarProduto() {
     setErro(null);
     setLendo(true);
     const f = new FormData();
-    f.set("imagem", arquivo);
+    f.set("imagem", await reduzirImagem(arquivo));
     if (link) f.set("link", link);
     const r = await fetch("/api/produtos/ler-print", { method: "POST", body: f });
     const corpo = await r.json().catch(() => ({}));

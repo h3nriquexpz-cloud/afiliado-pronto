@@ -3,7 +3,7 @@ import { usuarioDaRequisicao } from "@/lib/supabase/server";
 import { refazerCena } from "@/lib/geracao";
 import { erro, tratarErro } from "@/lib/api";
 
-export const maxDuration = 120;
+export const maxDuration = 60; // limite seguro em qualquer plano da Vercel
 
 export async function POST(_req: Request, { params }: { params: { id: string } }) {
   const ctx = await usuarioDaRequisicao();

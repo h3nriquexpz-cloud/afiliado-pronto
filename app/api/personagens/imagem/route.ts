@@ -7,7 +7,7 @@ import { debitar, estornar } from "@/lib/creditos";
 import { env } from "@/lib/env";
 import { erro, tratarErro } from "@/lib/api";
 
-export const maxDuration = 120;
+export const maxDuration = 60; // limite seguro em qualquer plano da Vercel
 
 const corpo = z.object({ personagemId: z.string().uuid() });
 

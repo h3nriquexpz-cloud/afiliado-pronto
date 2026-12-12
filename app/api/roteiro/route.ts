@@ -6,7 +6,7 @@ import { custoEstimado } from "@/lib/creditos";
 import { erro, tratarErro } from "@/lib/api";
 import type { Personagem, Produto, Roteiro } from "@/types";
 
-export const maxDuration = 120;
+export const maxDuration = 60; // limite seguro em qualquer plano da Vercel
 
 const corpo = z.object({
   personagemId: z.string().uuid(),

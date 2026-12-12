@@ -8,6 +8,7 @@ import { AreaTexto, Campo, Entrada, MensagemErro, Selecao } from "@/components/u
 import { aprovarImagem, enviarImagemPropria, salvarPersonagem } from "@/app/actions/personagens";
 import { SUGESTOES_PERSONAGEM } from "./sugestoes";
 import { cn } from "@/lib/cn";
+import { reduzirImagem } from "@/lib/reduzir-imagem";
 
 export interface ValoresPersonagem {
   id?: string;
@@ -90,7 +91,7 @@ export function FormPersonagem({ inicial = {}, custoImagem }: { inicial?: Valore
     setOcupado("enviar");
     const f = new FormData();
     f.set("id", id);
-    f.set("arquivo", arquivo);
+    f.set("arquivo", await reduzirImagem(arquivo, 1600));
     const r = await enviarImagemPropria(f);
     setOcupado(null);
     if (!r.ok) return setErro(r.erro);

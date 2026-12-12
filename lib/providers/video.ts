@@ -122,8 +122,15 @@ class ProvedorSimulado implements VideoProvider {
   }
   async baixarVideo(url: string) {
     const arquivo = url.replace("simulado://", "");
-    const bytes = await readFile(path.join(process.cwd(), "public", arquivo));
-    return { bytes, tipo: "video/mp4" };
+    try {
+      const bytes = await readFile(path.join(process.cwd(), "public", arquivo));
+      return { bytes, tipo: "video/mp4" };
+    } catch {
+      // na Vercel os arquivos de public/ ficam na CDN, não no disco da função
+      const r = await fetch(`${env.appUrl}/${arquivo}`);
+      if (!r.ok) throw new Error("Falha ao baixar vídeo de exemplo");
+      return { bytes: Buffer.from(await r.arrayBuffer()), tipo: "video/mp4" };
+    }
   }
 }
 

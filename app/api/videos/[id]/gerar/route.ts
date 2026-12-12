@@ -3,7 +3,7 @@ import { usuarioDaRequisicao } from "@/lib/supabase/server";
 import { iniciarGeracao } from "@/lib/geracao";
 import { erro, tratarErro } from "@/lib/api";
 
-export const maxDuration = 300;
+export const maxDuration = 60; // limite seguro em qualquer plano da Vercel
 
 /** Req. 20/21/35/38: confirmação já feita na tela; aqui debita e envia cada cena. */
 export async function POST(_req: Request, { params }: { params: { id: string } }) {

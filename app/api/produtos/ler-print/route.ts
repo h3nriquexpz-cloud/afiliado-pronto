@@ -4,7 +4,7 @@ import { lerPrintDeProduto } from "@/lib/ai/ler-produto";
 import { enviarArquivo, extensaoDoTipo } from "@/lib/storage";
 import { erro, tratarErro } from "@/lib/api";
 
-export const maxDuration = 120;
+export const maxDuration = 60; // limite seguro em qualquer plano da Vercel
 
 /** Req. 14: a IA lê o print e devolve os campos para o usuário conferir (nada é salvo como produto ainda). */
 export async function POST(req: Request) {

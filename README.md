@@ -72,6 +72,19 @@ types/
 - **Alertas de risco**: nota < 4,3, menos de 50 avaliações ou promoção acabando em < 48h.
 - **Lembrete de IA** em toda tela de download e no `LEIA-ME.txt` do pacote.
 
+## Colocar no ar para testar (Vercel + Supabase, grátis)
+
+1. **Supabase**: crie um projeto; em *SQL Editor* rode `supabase/instalar.sql` (tudo de uma vez).
+   Em *Authentication → Sign In / Providers → Email*, desligue *Confirm email* para testar sem confirmação.
+2. **Vercel**: *Add New → Project* → importe este repositório do GitHub. Em *Environment Variables*:
+   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`
+   (as chaves de IA e pagamento são opcionais). *Deploy*.
+3. Crie sua conta no site e, no SQL Editor: `update profiles set papel = 'admin' where email = 'seu-email';`
+
+Observações: o plano Hobby da Vercel é para uso não comercial e roda a tarefa diária 1x por dia
+(`vercel.json`). O acompanhamento dos vídeos funciona com a tela aberta; para acompanhar com a tela
+fechada, rode `supabase/cron.sql`. `instalar.sql` é gerado juntando `migrations/*.sql` + `producao.sql`.
+
 ## Deploy no EasyPanel
 
 1. **Supabase (nuvem)**: crie o projeto em supabase.com. No *SQL Editor*, rode **em ordem** os arquivos de
