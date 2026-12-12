@@ -1,36 +1,104 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Afiliado Pronto
 
-## Getting Started
+Plataforma web mobile-first para afiliados do TikTok Shop e donos de loja: o usuário cria um
+personagem virtual de IA, escolhe um produto e o sistema gera o roteiro e os vídeos verticais
+(cenas de 8s, 9:16) com o mesmo personagem. O usuário baixa e posta manualmente.
 
-First, run the development server:
+**Stack:** Next.js 14 (App Router) · Tailwind · Supabase (Auth, Postgres + RLS, Storage, Realtime) ·
+Claude (roteiro, legenda, leitura de print) · Veo 3.1 / Imagen (vídeo e imagem) · Mercado Pago (Pix + cartão).
+
+## Rodando localmente
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local          # preencha as chaves (veja abaixo)
+npx supabase start                  # sobe Postgres/Auth/Storage/Realtime locais (precisa de Docker)
+npx supabase db reset               # aplica migrations + seed
+npm run dev                         # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`supabase start` mostra a `API URL`, a `anon key` e a `service_role key` para o `.env.local`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**Login do admin (seed):** `admin@afiliadopronto.com.br` / `Admin@123456` — troque a senha depois.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Sem chaves de API (modo desenvolvimento)
 
-## Learn More
+| Sem a chave | O que acontece |
+|---|---|
+| `ANTHROPIC_API_KEY` | Roteiro de exemplo montado só com os dados do produto; leitura de print vira preenchimento manual |
+| `GOOGLE_API_KEY` | Provedor de vídeo **simulado** (vídeo de exemplo após ~15s) e imagem de personagem simulada |
+| `MERCADOPAGO_ACCESS_TOKEN` | Em dev, a compra é confirmada na hora. Em produção, a compra fica bloqueada |
 
-To learn more about Next.js, take a look at the following resources:
+## Estrutura
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+app/
+  (auth)/login, cadastro
+  (app)/inicio, personagens, personagens/novo, personagens/[id], produtos, produtos/novo,
+        produtos/importar, videos, videos/novo, videos/[id], favoritos, alertas, creditos, perfil
+  (admin)/admin/usuarios, admin/produtos, admin/planos
+  actions/            server actions (CRUD)
+  api/                roteiro, ler-print, imagem do personagem, gerar/refazer/status/pacote,
+                      checkout, webhooks (pagamento, vídeo), cron (diário, vídeos)
+components/ ui/ personagem/ produto/ video/ layout/ admin/
+lib/
+  supabase/client.ts  cliente do navegador
+  supabase/server.ts  cliente do servidor (sessão) e service role
+  providers/video.ts  interface VideoProvider + Veo 3.1 + simulado
+  providers/imagem.ts imagem base do personagem (Imagen)
+  ai/roteiro.ts, ai/ler-produto.ts, ai/claude.ts
+  creditos.ts         única porta para mexer no saldo (RPC transacional)
+  geracao.ts          débito por cena, envio ao provedor, polling, conclusão, estorno
+  alertas.ts          tarefa diária (tendência, risco, alertas, sugestão semanal, renovação)
+  pagamentos/         Mercado Pago (Checkout Pro) e pacotes de créditos
+supabase/
+  migrations/         esquema (Item 1), complementos, RLS, funções, Storage, Realtime
+  seed.sql            1 plano grátis + 2 pagos, admin, 10 produtos, 1 personagem
+types/
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+> A documentação pedia `/lib/supabase.ts` único. Foi dividido em `client.ts` e `server.ts` porque o
+> cliente do servidor usa `next/headers` e não pode ir para o bundle do navegador.
 
-## Deploy on Vercel
+## Regras importantes já implementadas
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **Chaves só no servidor.** Claude, Google e Mercado Pago são chamados apenas em route handlers / server actions (`import "server-only"`).
+- **Créditos só mudam no servidor**: função SQL `aplicar_movimento_credito` (lock da linha + validação de saldo + extrato na mesma transação), executável só pelo `service_role`. O cliente não tem permissão de `UPDATE` em `profiles.creditos`, nem de inserir cenas com status/custo, nem de mudar status de cena/projeto (grants por coluna).
+- **Débito por cena e estorno**: cada cena debita ao ser enviada ao provedor; se o envio ou a geração falhar, os créditos daquela cena voltam (uma vez só, com trava otimista).
+- **Geração assíncrona**: `provedor_job_id` salvo na cena; status atualizado por webhook (`/api/webhooks/video`) ou consulta periódica (`/api/cron/videos` e a própria tela de detalhe a cada 10s); a tela atualiza sozinha via Supabase Realtime.
+- **Trocar provedor de vídeo**: implemente `VideoProvider` (`gerarCena`, `consultarJob`, `baixarVideo`) em `lib/providers/video.ts` e retorne-o em `obterProvedorVideo()`.
+- **Roteiro honesto**: o prompt proíbe inventar benefícios, números e promessas, e alegações de saúde; usa só os dados do produto. Saída JSON estruturada validada com Zod.
+- **Sem scraping**: produtos entram por curadoria do admin, cadastro manual ou print (o usuário confirma os campos antes de salvar).
+- **Alertas de risco**: nota < 4,3, menos de 50 avaliações ou promoção acabando em < 48h.
+- **Lembrete de IA** em toda tela de download e no `LEIA-ME.txt` do pacote.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deploy no EasyPanel
+
+1. **Supabase**: crie o projeto em supabase.com e aplique as migrations e o seed:
+   ```bash
+   npx supabase link --project-ref SEU_REF
+   npx supabase db push
+   psql "$DATABASE_URL" -f supabase/seed.sql      # opcional, dados de exemplo
+   ```
+   Em *Authentication → URL Configuration*, coloque a URL do app e `https://SEU-APP/auth/callback`.
+2. **App**: no EasyPanel crie um serviço *App* a partir deste repositório usando o `Dockerfile`.
+   - *Build Args*: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_APP_URL`.
+   - *Environment*: todas as variáveis do `.env.example`.
+   - Porta: `3000`.
+3. **Mercado Pago**: em *Suas integrações → Webhooks*, aponte para `https://SEU-APP/api/webhooks/pagamento`
+   (evento *Pagamentos*) e copie a *assinatura secreta* para `MERCADOPAGO_WEBHOOK_SECRET`.
+4. **Tarefas agendadas** (EasyPanel → *Cron Jobs*, ou `pg_cron` no Supabase):
+   ```bash
+   # a cada minuto: acompanha os vídeos em geração
+   curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://SEU-APP/api/cron/videos
+   # todo dia às 07:00: tendência, risco, alertas, sugestão semanal, renovação de créditos
+   curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://SEU-APP/api/cron/diario
+   ```
+
+## Planos e cobrança
+
+- Créditos avulsos: pacotes em `lib/pagamentos/pacotes.ts`.
+- Plano pago: cobrado mês a mês pelo Checkout Pro (Pix ou cartão) e libera os créditos do mês na confirmação.
+  Ao vencer sem renovação, o usuário volta para o plano gratuito. Para cobrança recorrente automática no cartão,
+  troque por *assinaturas* (preapproval) do Mercado Pago em `lib/pagamentos/mercadopago.ts`.
+- Plano gratuito: primeiro plano ativo com preço 0; recebe os créditos mensais na renovação.
