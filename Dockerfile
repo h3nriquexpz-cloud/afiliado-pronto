@@ -16,6 +16,10 @@ ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
     NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY \
     NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL \
     NEXT_TELEMETRY_DISABLED=1
+# Falha cedo e com mensagem clara se as variáveis públicas não chegaram ao build
+RUN for v in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY NEXT_PUBLIC_APP_URL; do \
+      eval "x=\$$v"; [ -n "$x" ] || { echo "ERRO: a variável $v não chegou ao build. Cadastre-a nas variáveis de ambiente do EasyPanel e faça o deploy de novo."; exit 1; }; \
+    done
 RUN npm run build
 
 FROM node:20-alpine AS run

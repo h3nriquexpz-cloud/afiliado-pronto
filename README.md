@@ -74,26 +74,19 @@ types/
 
 ## Deploy no EasyPanel
 
-1. **Supabase**: crie o projeto em supabase.com e aplique as migrations e o seed:
-   ```bash
-   npx supabase link --project-ref SEU_REF
-   npx supabase db push
-   psql "$DATABASE_URL" -f supabase/seed.sql      # opcional, dados de exemplo
-   ```
-   Em *Authentication → URL Configuration*, coloque a URL do app e `https://SEU-APP/auth/callback`.
-2. **App**: no EasyPanel crie um serviço *App* a partir deste repositório usando o `Dockerfile`.
-   - *Build Args*: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_APP_URL`.
-   - *Environment*: todas as variáveis do `.env.example`.
-   - Porta: `3000`.
-3. **Mercado Pago**: em *Suas integrações → Webhooks*, aponte para `https://SEU-APP/api/webhooks/pagamento`
-   (evento *Pagamentos*) e copie a *assinatura secreta* para `MERCADOPAGO_WEBHOOK_SECRET`.
-4. **Tarefas agendadas** (EasyPanel → *Cron Jobs*, ou `pg_cron` no Supabase):
-   ```bash
-   # a cada minuto: acompanha os vídeos em geração
-   curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://SEU-APP/api/cron/videos
-   # todo dia às 07:00: tendência, risco, alertas, sugestão semanal, renovação de créditos
-   curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://SEU-APP/api/cron/diario
-   ```
+1. **Supabase (nuvem)**: crie o projeto em supabase.com. No *SQL Editor*, rode **em ordem** os arquivos de
+   `supabase/migrations/` (001, 002, 003) e depois `supabase/producao.sql` (planos).
+   `seed.sql` é só para desenvolvimento (tem admin com senha conhecida e produtos de exemplo).
+   Em *Authentication → URL Configuration*: *Site URL* = endereço do app; em *Redirect URLs* adicione `https://SEU-APP/auth/callback`.
+2. **App**: no EasyPanel, *Create Service → App*, origem **GitHub** (este repositório, branch `main`), build por **Dockerfile**.
+   - *Environment*: todas as variáveis do `.env.example`. As `NEXT_PUBLIC_*` são usadas no build;
+     se o build parar com "a variável … não chegou ao build", cadastre-as também como *Build Args*.
+   - *Domains*: aponte o domínio para a **porta 3000** (HTTPS automático).
+3. **Admin**: crie sua conta pelo app e rode no SQL Editor
+   `update profiles set papel = 'admin' where email = 'seu-email';`
+4. **Tarefas agendadas**: ative `pg_cron` e `pg_net` (*Database → Extensions*), edite e rode `supabase/cron.sql`.
+5. **Mercado Pago**: em *Suas integrações → Webhooks*, URL `https://SEU-APP/api/webhooks/pagamento`
+   (evento *Pagamentos*); copie a *assinatura secreta* para `MERCADOPAGO_WEBHOOK_SECRET`.
 
 ## Planos e cobrança
 
